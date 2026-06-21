@@ -1,0 +1,71 @@
+<app-navbar></app-navbar>
+
+<div class="page">
+  <h1 class="page-title">My Orders</h1>
+
+  <div *ngIf="loading" class="state">Loading orders...</div>
+  <div *ngIf="error" class="state error">{{ error }}</div>
+
+  <div *ngIf="!loading && orders.length === 0" class="empty">
+    <div class="empty-icon">📋</div>
+    <p>You haven't placed any orders yet.</p>
+    <a routerLink="/restaurants" class="btn btn--primary">Order Now</a>
+  </div>
+
+  <div *ngIf="!loading && orders.length > 0" class="orders-list">
+    <div *ngFor="let order of orders" class="order-card">
+
+      <!-- Card Header -->
+      <div class="order-header" (click)="toggle(order.id)">
+        <div class="order-header-left">
+          <span class="order-id">#{{ order.id }}</span>
+          <span class="order-restaurant">{{ order.restaurantName }}</span>
+          <span class="status-badge" [ngClass]="statusClass[order.status]">
+            <span *ngIf="isActive(order.status)" class="live-dot"></span>
+            {{ statusLabel[order.status] }}
+          </span>
+        </div>
+        <div class="order-header-right">
+          <span class="order-total">${{ order.totalAmount | number:'1.2-2' }}</span>
+          <span class="order-date">{{ order.createdAt | date:'dd MMM, hh:mm a' }}</span>
+          <span class="toggle-icon">{{ isExpanded(order.id) ? '▲' : '▼' }}</span>
+        </div>
+      </div>
+
+      <!-- Expandable Details -->
+      <div *ngIf="isExpanded(order.id)" class="order-details">
+        <div class="detail-row">
+          <span class="detail-label">Payment</span>
+          <span>{{ order.paymentMethod }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Delivery to</span>
+          <span>{{ order.deliveryAddress }}</span>
+        </div>
+        <div *ngIf="order.notes" class="detail-row">
+          <span class="detail-label">Notes</span>
+          <span>{{ order.notes }}</span>
+        </div>
+
+        <div class="items-list">
+          <div *ngFor="let item of order.items" class="item-row">
+            <span class="item-name">{{ item.menuItemName }}</span>
+            <span class="item-qty">× {{ item.quantity }}</span>
+            <span class="item-price">${{ (item.unitPrice * item.quantity) | number:'1.2-2' }}</span>
+          </div>
+        </div>
+
+        <div class="order-total-row">
+          <span>Total</span>
+          <span>${{ order.totalAmount | number:'1.2-2' }}</span>
+        </div>
+
+        <div class="order-actions">
+          <a [routerLink]="['/order-confirmation', order.id]" class="btn btn--outline">Track Order</a>
+          <button class="btn btn--primary" (click)="reorder(order, $event)">🔄 Reorder</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

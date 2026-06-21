@@ -1,0 +1,27 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: notification-service
+  kafka:
+    bootstrap-servers: localhost:9092
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+# Telegram Bot (fill in to enable real notifications)
+telegram:
+  bot:
+    token: ${TELEGRAM_BOT_TOKEN:YOUR_BOT_TOKEN_HERE}
+    enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

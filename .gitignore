@@ -1,0 +1,28 @@
+# Java / Maven
+target/
+*.class
+*.jar
+*.war
+*.log
+
+# IDE
+.idea/
+*.iml
+*.suo
+.vscode/
+
+# Environment / secrets
+.env
+*.env.local
+
+# macOS
+.DS_Store
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+*.tgz
+
+# Keycloak data (runtime volumes)
+keycloak/data/

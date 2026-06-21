@@ -1,0 +1,92 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://localhost:8181/realms/food-realm/protocol/openid-connect/certs
+
+  cloud:
+    gateway:
+      globalcors:
+        corsConfigurations:
+          '[/**]':
+            allowedOrigins: "http://localhost:4200"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            allowCredentials: true
+      routes:
+        # ── User Service (public) ──────────────────────────────
+        - id: user-auth
+          uri: lb://user-service
+          predicates:
+            - Path=/api/auth/**
+
+        - id: user-protected
+          uri: lb://user-service
+          predicates:
+            - Path=/api/users/**
+          filters:
+            - JwtAuthFilter
+
+        # ── Restaurant Service ─────────────────────────────────
+        - id: restaurant-public
+          uri: lb://restaurant-service
+          predicates:
+            - Path=/api/restaurants/**
+            - Method=GET
+
+        - id: restaurant-protected
+          uri: lb://restaurant-service
+          predicates:
+            - Path=/api/restaurants/**
+            - Method=POST,PUT,DELETE
+          filters:
+            - JwtAuthFilter
+
+        # ── Order Service ──────────────────────────────────────
+        - id: order-service
+          uri: lb://order-service
+          predicates:
+            - Path=/api/orders/**
+          filters:
+            - JwtAuthFilter
+
+        # WebSocket endpoint — auth is handled in the STOMP CONNECT frame
+        # lb:// handles both plain HTTP (SockJS info checks) and WebSocket upgrades
+        - id: order-service-ws
+          uri: lb://order-service
+          predicates:
+            - Path=/ws/**
+
+        # ── Payment Service ────────────────────────────────────
+        - id: payment-service
+          uri: lb://payment-service
+          predicates:
+            - Path=/api/payments/**
+          filters:
+            - JwtAuthFilter
+
+        # ── Notification Service ───────────────────────────────
+        - id: notification-service
+          uri: lb://notification-service
+          predicates:
+            - Path=/api/notifications/**
+          filters:
+            - JwtAuthFilter
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway

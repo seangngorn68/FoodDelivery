@@ -1,0 +1,84 @@
+<app-navbar></app-navbar>
+
+<div class="page">
+  <div class="checkout-layout">
+
+    <!-- Left: Form -->
+    <div class="checkout-form-col">
+      <h1 class="page-title">Checkout</h1>
+
+      <div *ngIf="error" class="alert-error">{{ error }}</div>
+
+      <form [formGroup]="form" (ngSubmit)="submit()">
+
+        <div class="section">
+          <h2 class="section-title">Delivery Address</h2>
+          <textarea
+            formControlName="deliveryAddress"
+            class="input textarea"
+            placeholder="Enter your full delivery address..."
+            rows="3"
+          ></textarea>
+          <span *ngIf="form.get('deliveryAddress')?.invalid && form.get('deliveryAddress')?.touched" class="field-error">
+            Delivery address is required.
+          </span>
+        </div>
+
+        <div class="section">
+          <h2 class="section-title">Payment Method</h2>
+          <div class="payment-options">
+            <label
+              *ngFor="let method of paymentMethods"
+              class="payment-option"
+              [class.selected]="form.get('paymentMethod')?.value === method.value"
+            >
+              <input type="radio" formControlName="paymentMethod" [value]="method.value" hidden />
+              <span class="payment-icon">{{ method.icon }}</span>
+              <span class="payment-label">{{ method.label }}</span>
+              <span *ngIf="form.get('paymentMethod')?.value === method.value" class="payment-check">✓</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2 class="section-title">Notes <span class="optional">(optional)</span></h2>
+          <textarea
+            formControlName="notes"
+            class="input textarea"
+            placeholder="Any special requests or instructions..."
+            rows="2"
+          ></textarea>
+        </div>
+
+        <button
+          type="submit"
+          class="btn btn--primary btn--full"
+          [disabled]="form.invalid || loading"
+        >
+          {{ loading ? 'Placing Order...' : 'Place Order' }}
+        </button>
+
+        <a routerLink="/cart" class="btn btn--outline btn--full">Back to Cart</a>
+      </form>
+    </div>
+
+    <!-- Right: Order summary -->
+    <div class="checkout-summary">
+      <h2>Order Summary</h2>
+      <p class="restaurant-name">{{ cart.restaurantName }}</p>
+
+      <div *ngFor="let item of cart.items" class="summary-item">
+        <span class="summary-item-name">{{ item.menuItemName }} × {{ item.quantity }}</span>
+        <span class="summary-item-price">${{ (item.price * item.quantity) | number:'1.2-2' }}</span>
+      </div>
+
+      <div class="summary-divider"></div>
+
+      <div class="summary-total">
+        <span>Total</span>
+        <span>${{ total | number:'1.2-2' }}</span>
+      </div>
+    </div>
+
+  </div>
+</div>

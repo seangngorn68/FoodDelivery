@@ -1,0 +1,127 @@
+<app-navbar></app-navbar>
+
+<div *ngIf="loading" class="state">Loading...</div>
+<div *ngIf="error" class="state error">{{ error }}</div>
+
+<div *ngIf="restaurant && !loading" class="page">
+  <div class="page-top">
+    <a routerLink="/restaurants" class="back">← Back to restaurants</a>
+    <a *ngIf="isOwner" routerLink="/my-restaurant" class="btn-manage">Manage My Restaurant</a>
+  </div>
+
+  <div class="hero">
+    <img *ngIf="restaurant.imageUrl" [src]="restaurant.imageUrl" [alt]="restaurant.name" class="hero-img" />
+    <div *ngIf="!restaurant.imageUrl" class="hero-placeholder">🍽️</div>
+    <div class="hero-info">
+      <div class="hero-top">
+        <h1>{{ restaurant.name }}</h1>
+        <span class="badge" [class.open]="restaurant.isOpen" [class.closed]="!restaurant.isOpen">
+          {{ restaurant.isOpen ? 'Open' : 'Closed' }}
+        </span>
+        <button class="fav-btn" (click)="toggleFavorite()" [title]="isFavorite ? 'Remove from favorites' : 'Save to favorites'">
+          {{ isFavorite ? '❤️ Saved' : '🤍 Save' }}
+        </button>
+      </div>
+      <p class="category">{{ restaurant.category }}</p>
+      <p class="desc">{{ restaurant.description }}</p>
+      <div class="meta">
+        <span *ngIf="restaurant.rating">⭐ {{ restaurant.rating | number:'1.1-1' }}</span>
+        <span *ngIf="restaurant.deliveryTimeMinutes">🕐 {{ restaurant.deliveryTimeMinutes }} min</span>
+        <span *ngIf="restaurant.deliveryFee !== undefined">🚚 ${{ restaurant.deliveryFee | number:'1.2-2' }}</span>
+        <span>📍 {{ restaurant.address }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reviews Section -->
+  <div class="reviews-section">
+    <div class="section-header">
+      <h2>Reviews <span class="review-count">({{ reviews.length }})</span></h2>
+      <button *ngIf="canReview && !showReviewForm" class="btn-write-review" (click)="showReviewForm = true">
+        ✏️ Write a Review
+      </button>
+    </div>
+
+    <!-- Review Form -->
+    <div *ngIf="showReviewForm" class="review-form">
+      <h3>Your Review</h3>
+      <div class="form-group" *ngIf="deliveredOrders.length > 1">
+        <label>Select Order</label>
+        <select [(ngModel)]="reviewForm.orderId">
+          <option *ngFor="let o of deliveredOrders" [value]="o.id">#{{ o.id }} — {{ o.createdAt | date:'dd MMM' }}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Rating</label>
+        <div class="star-picker">
+          <button *ngFor="let s of starsArray(5)" type="button"
+            class="star" [class.active]="s <= reviewForm.rating"
+            (click)="reviewForm.rating = s">★</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Comment (optional)</label>
+        <textarea [(ngModel)]="reviewForm.comment" rows="3" placeholder="Tell us about your experience..."></textarea>
+      </div>
+      <div *ngIf="reviewError" class="review-error">{{ reviewError }}</div>
+      <div class="form-actions">
+        <button class="btn-cancel" (click)="showReviewForm = false">Cancel</button>
+        <button class="btn-submit" (click)="submitReview()" [disabled]="submittingReview">
+          {{ submittingReview ? 'Submitting...' : 'Submit Review' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Reviews List -->
+    <div *ngIf="reviews.length === 0 && !showReviewForm" class="no-reviews">No reviews yet. Be the first!</div>
+    <div *ngFor="let r of reviews" class="review-card">
+      <div class="review-top">
+        <span class="reviewer-name">{{ r.customerName || 'Customer' }}</span>
+        <span class="review-stars">{{ '★'.repeat(r.rating) }}{{ '☆'.repeat(5 - r.rating) }}</span>
+        <span class="review-date">{{ r.createdAt | date:'dd MMM yyyy' }}</span>
+      </div>
+      <p *ngIf="r.comment" class="review-comment">{{ r.comment }}</p>
+    </div>
+  </div>
+
+  <div class="menu-section">
+    <div class="menu-header">
+      <h2>Menu</h2>
+      <a *ngIf="isOwner" routerLink="/my-restaurant" class="btn-add-menu">+ Add Menu Item</a>
+    </div>
+
+    <div *ngIf="menuItems.length === 0" class="state">No menu items yet.</div>
+
+    <div *ngFor="let group of menuByCategory" class="category-group">
+      <h3 class="category-title">{{ group.category }}</h3>
+      <div class="menu-grid">
+        <div *ngFor="let item of group.items" class="menu-card" [class.unavailable]="!item.isAvailable">
+          <img *ngIf="item.imageUrl" [src]="item.imageUrl" [alt]="item.name" class="menu-img" />
+          <div class="menu-body">
+            <div class="menu-top">
+              <span class="menu-name">{{ item.name }}</span>
+              <span class="menu-price">${{ item.price | number:'1.2-2' }}</span>
+            </div>
+            <p *ngIf="item.description" class="menu-desc">{{ item.description }}</p>
+            <div class="menu-footer">
+              <span *ngIf="!item.isAvailable" class="unavailable-label">Unavailable</span>
+              <button
+                *ngIf="item.isAvailable && !isOwner && auth.isLoggedIn()"
+                class="btn-add-cart"
+                (click)="addToCart(item)"
+              >
+                <span *ngIf="getCartQty(item.id!) === 0">+ Add</span>
+                <span *ngIf="getCartQty(item.id!) > 0">+ Add ({{ getCartQty(item.id!) }} in cart)</span>
+              </button>
+              <a
+                *ngIf="item.isAvailable && !isOwner && !auth.isLoggedIn()"
+                routerLink="/login"
+                class="btn-add-cart btn-add-cart--ghost"
+              >Login to Order</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

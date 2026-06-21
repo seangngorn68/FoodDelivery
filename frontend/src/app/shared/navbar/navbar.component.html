@@ -1,0 +1,24 @@
+<nav class="nav">
+  <div class="nav-left">
+    <a routerLink="/" class="nav-brand">🍔 FoodDelivery</a>
+    <a routerLink="/restaurants" routerLinkActive="nav-link--active" class="nav-link">Restaurants</a>
+    <a *ngIf="auth.isLoggedIn()" routerLink="/my-orders" routerLinkActive="nav-link--active" class="nav-link">My Orders</a>
+    <a *ngIf="isOwner()" routerLink="/my-restaurant" routerLinkActive="nav-link--active" class="nav-link">My Restaurant</a>
+  </div>
+  <div class="nav-right">
+    <a *ngIf="auth.isLoggedIn()" routerLink="/cart" class="cart-link">
+      🛒
+      <span *ngIf="(itemCount$ | async) as count" class="cart-badge" [class.hidden]="count === 0">
+        {{ count }}
+      </span>
+    </a>
+    <ng-container *ngIf="auth.isLoggedIn(); else guest">
+      <span class="nav-email">{{ auth.getUser()?.email }}</span>
+      <button class="nav-btn nav-btn--outline" (click)="logout()">Logout</button>
+    </ng-container>
+    <ng-template #guest>
+      <a routerLink="/login"    class="nav-btn nav-btn--outline">Login</a>
+      <a routerLink="/register" class="nav-btn nav-btn--solid">Sign Up</a>
+    </ng-template>
+  </div>
+</nav>

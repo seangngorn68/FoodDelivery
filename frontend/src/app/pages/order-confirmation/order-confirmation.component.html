@@ -1,0 +1,77 @@
+<app-navbar></app-navbar>
+
+<div *ngIf="loading" class="state">Loading order...</div>
+<div *ngIf="error" class="state error">{{ error }}</div>
+
+<div *ngIf="order && !loading" class="page">
+
+  <!-- Header -->
+  <div class="success-header">
+    <div class="success-icon">{{ isFailed ? '❌' : '🎉' }}</div>
+    <h1>{{ isFailed ? 'Order ' + getStatusLabel(currentStatus) : 'Order Placed!' }}</h1>
+    <p>Order #{{ order.id }} &middot; {{ order.restaurantName }}</p>
+  </div>
+
+  <!-- Live Progress Tracker -->
+  <div class="tracker-card" *ngIf="!isFailed">
+    <h2 class="tracker-title">Live Order Status</h2>
+    <div class="tracker">
+      <div *ngFor="let step of trackingSteps; let last = last" class="tracker-item">
+        <div class="step" [ngClass]="getStepClass(step)">
+          <span class="step-icon">{{ step.icon }}</span>
+        </div>
+        <div class="step-label">{{ step.label }}</div>
+        <div *ngIf="!last" class="step-line" [class.line--done]="stepIndex(currentStatus) > stepIndex(step.status)"></div>
+      </div>
+    </div>
+    <p class="tracker-status">
+      Current status: <strong>{{ getStatusLabel(currentStatus) }}</strong>
+    </p>
+  </div>
+
+  <!-- Failed / Cancelled banner -->
+  <div class="failed-banner" *ngIf="isFailed">
+    <p>{{ currentStatus === 'PAYMENT_FAILED' ? 'Your payment could not be processed. Please try again.' : 'This order has been cancelled.' }}</p>
+    <a routerLink="/cart" class="btn btn--primary">Try Again</a>
+  </div>
+
+  <!-- Order Details -->
+  <div class="order-card">
+    <div class="order-meta">
+      <div class="meta-row">
+        <span class="meta-label">Payment</span>
+        <span>{{ order.paymentMethod }}</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">Delivery to</span>
+        <span>{{ order.deliveryAddress }}</span>
+      </div>
+      <div *ngIf="order.notes" class="meta-row">
+        <span class="meta-label">Notes</span>
+        <span>{{ order.notes }}</span>
+      </div>
+    </div>
+
+    <div class="order-divider"></div>
+
+    <h3 class="items-title">Items</h3>
+    <div *ngFor="let item of order.items" class="order-item">
+      <span class="order-item-name">{{ item.menuItemName }}</span>
+      <span class="order-item-qty">× {{ item.quantity }}</span>
+      <span class="order-item-price">${{ (item.unitPrice * item.quantity) | number:'1.2-2' }}</span>
+    </div>
+
+    <div class="order-divider"></div>
+
+    <div class="order-total">
+      <span>Total</span>
+      <span>${{ order.totalAmount | number:'1.2-2' }}</span>
+    </div>
+  </div>
+
+  <div class="actions">
+    <a routerLink="/restaurants" class="btn btn--primary">Order More Food</a>
+    <a routerLink="/my-orders" class="btn btn--outline">My Orders</a>
+  </div>
+
+</div>

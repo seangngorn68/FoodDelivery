@@ -1,0 +1,87 @@
+version: '3.8'
+
+# ─────────────────────────────────────────────────────────────────
+# Persistent infrastructure for Food Delivery Platform
+#
+# Usage:
+#   Start:   docker compose -f docker-compose.infra.yml up -d
+#   Stop:    docker compose -f docker-compose.infra.yml stop
+#   Remove containers BUT keep data:
+#            docker compose -f docker-compose.infra.yml down
+#   Remove containers AND delete all data:
+#            docker compose -f docker-compose.infra.yml down -v
+# ─────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── PostgreSQL (user-service database) ──────────────────────────
+  food-postgres:
+    image: postgres:15-alpine
+    container_name: food-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 12345678
+      POSTGRES_DB: userdb
+    ports:
+      - "5434:5432"          # port 5434 to avoid conflict with other postgres instances
+    volumes:
+      - food-postgres-data:/var/lib/postgresql/data   # ← data survives rm
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d userdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - food-net
+
+  # ── PostgreSQL (Keycloak database) ──────────────────────────────
+  keycloak-postgres:
+    image: postgres:15-alpine
+    container_name: keycloak-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: keycloak123
+      POSTGRES_DB: keycloakdb
+    volumes:
+      - keycloak-postgres-data:/var/lib/postgresql/data  # ← realms/clients persist
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloakdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - food-net
+
+  # ── Keycloak ─────────────────────────────────────────────────────
+  keycloak:
+    image: quay.io/keycloak/keycloak:21.1.1
+    container_name: keycloak
+    restart: unless-stopped
+    command: start-dev
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-postgres:5432/keycloakdb
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak123
+      KC_HOSTNAME_STRICT: "false"
+      KC_HTTP_ENABLED: "true"
+    ports:
+      - "8181:8080"
+    depends_on:
+      keycloak-postgres:
+        condition: service_healthy
+    networks:
+      - food-net
+
+# ── Named volumes (data lives here even after `docker compose down`) ──
+volumes:
+  food-postgres-data:
+  keycloak-postgres-data:
+
+networks:
+  food-net:
+    driver: bridge

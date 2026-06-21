@@ -1,0 +1,49 @@
+<app-navbar></app-navbar>
+
+<div class="page">
+  <div class="page-header">
+    <h1>Restaurants</h1>
+    <div class="header-controls">
+      <button class="btn-filter" [class.active]="showFavoritesOnly" (click)="toggleFavoritesFilter()">
+        {{ showFavoritesOnly ? '❤️ Favorites' : '🤍 Favorites' }}
+      </button>
+      <div class="search-bar">
+        <input [(ngModel)]="searchQuery" (keyup.enter)="onSearch()" placeholder="Search restaurants..." />
+        <button (click)="onSearch()">Search</button>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="state">Loading...</div>
+  <div *ngIf="error" class="state error">{{ error }}</div>
+
+  <div *ngIf="!loading && !error" class="grid">
+    <a *ngFor="let r of restaurants" [routerLink]="['/restaurants', r.id]" class="card">
+      <div class="card-img">
+        <img *ngIf="r.imageUrl" [src]="r.imageUrl" [alt]="r.name" />
+        <div *ngIf="!r.imageUrl" class="placeholder-img">🍽️</div>
+        <button class="fav-btn" (click)="toggleFavorite(r, $event)" [title]="isFavorite(r.id) ? 'Remove from favorites' : 'Add to favorites'">
+          {{ isFavorite(r.id) ? '❤️' : '🤍' }}
+        </button>
+      </div>
+      <div class="card-body">
+        <div class="card-top">
+          <h3>{{ r.name }}</h3>
+          <span class="badge" [class.open]="r.isOpen" [class.closed]="!r.isOpen">
+            {{ r.isOpen ? 'Open' : 'Closed' }}
+          </span>
+        </div>
+        <p class="category">{{ r.category }}</p>
+        <p class="desc">{{ r.description }}</p>
+        <div class="meta">
+          <span *ngIf="r.rating">⭐ {{ r.rating | number:'1.1-1' }}</span>
+          <span *ngIf="r.deliveryTimeMinutes">🕐 {{ r.deliveryTimeMinutes }} min</span>
+          <span *ngIf="r.deliveryFee !== undefined">🚚 ${{ r.deliveryFee | number:'1.2-2' }}</span>
+        </div>
+      </div>
+    </a>
+
+    <div *ngIf="restaurants.length === 0 && !showFavoritesOnly" class="state">No restaurants found.</div>
+    <div *ngIf="restaurants.length === 0 && showFavoritesOnly" class="state">No favorite restaurants yet. Tap ❤️ on any restaurant to save it.</div>
+  </div>
+</div>
